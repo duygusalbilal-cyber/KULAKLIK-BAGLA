@@ -33,6 +33,8 @@ namespace KulaklikBagla
         private readonly AudioService _audio = new AudioService();
         private readonly WifiBridgeService _bridge = new WifiBridgeService();
         private DateTime _lastLevelUi = DateTime.MinValue;
+        private DateTime _lastMicUi = DateTime.MinValue;
+        private bool _micListLock;
 
         private readonly ObservableCollection<Row> _found = new ObservableCollection<Row>();
         private readonly ObservableCollection<Row> _paired = new ObservableCollection<Row>();
@@ -70,8 +72,13 @@ namespace KulaklikBagla
             _bridge.Level += lv => { if ((DateTime.Now - _lastLevelUi).TotalMilliseconds < 80) return; _lastLevelUi = DateTime.Now;
                 Dispatcher.BeginInvoke(new Action(() => { double w = (BarLevel.Parent as Border)?.ActualWidth ?? 200; BarLevel.Width = Math.Min(w, w * Math.Min(1, lv * 1.4)); })); };
 
+            _bridge.Mic.StateChanged += () => Dispatcher.BeginInvoke(new Action(UpdateMicUi));
+            _bridge.Mic.Level += lv => { if ((DateTime.Now - _lastMicUi).TotalMilliseconds < 80) return; _lastMicUi = DateTime.Now;
+                Dispatcher.BeginInvoke(new Action(() => { double w = (BarMic.Parent as Border)?.ActualWidth ?? 200; BarMic.Width = Math.Min(w, w * Math.Min(1, lv * 1.6)); })); };
+            try { ChkMic.IsChecked = Properties_MicMode; } catch { }
+
             BuildHelp();
-            Loaded += async (s, e) => await RefreshAllAsync();
+            Loaded += async (s, e) => { LoadMicOutputs(); await RefreshAllAsync(); };
             Closing += (s, e) => { _bt.StopScan(); _bat.Stop(); Task.Run(() => _bridge.StopAsync()).Wait(1500); };
         }
 
@@ -87,6 +94,7 @@ namespace KulaklikBagla
             PageSes.Visibility = tag == "Ses" ? Visibility.Visible : Visibility.Collapsed;
             PageYardim.Visibility = tag == "Yardim" ? Visibility.Visible : Visibility.Collapsed;
 
+            if (tag == "Kopru") LoadMicOutputs();
             if (tag == "Bagla") _ = LoadPairedAsync();
             if (tag == "Ses") LoadAudio();
             if (tag == "Pil") StartBattery();
@@ -110,7 +118,8 @@ namespace KulaklikBagla
                 TxtBridgeResult.Text = "Başlatılıyor…";
                 var (ok, msg) = await _bridge.StartAsync();
                 TxtBridgeResult.Text = ok ? "Windows güvenlik duvarı izin isterse 'İzin ver'e basın (Özel ve Ortak ağları işaretleyin). iPhone bağlanamazsa 'Güvenlik duvarı izni ver' düğmesini kullanın." : "⚠ " + msg;
-                if (ok) ShowQr(_bridge.Url);
+                if (ok) ShowQr(CurrentUrl);
+                if (ok && ChkMic.IsChecked == true && _bridge.SecureUrl == null) TxtBridgeResult.Text = "⚠ " + (_bridge.SecureError ?? "Güvenli adres açılamadı; mikrofon kullanılamaz.");
             }
             BtnBridge.IsEnabled = true;
             UpdateBridgeUi();
@@ -122,13 +131,14 @@ namespace KulaklikBagla
             BtnBridge.Content = on ? "⏹  Köprüyü durdur" : "▶  Köprüyü başlat";
             TxtBridgeTitle.Text = on ? "📡 Köprü açık" : "Köprü kapalı";
             TxtBridgeDesc.Text = on ? "iPhone'da Safari ile bu adresi açın veya QR kodu okutun:" : "Başlatmak için düğmeye basın.";
-            TxtBridgeUrl.Text = on ? _bridge.Url : "";
+            TxtBridgeUrl.Text = on ? CurrentUrl : "";
             TxtBridgeUrl.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             QrBox.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             LevelRow.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             int n = _bridge.ClientCount;
             TxtBridgeClients.Text = !on ? "" : n == 0 ? "Bağlı cihaz yok — iPhone'da sayfayı açıp ▶'ye dokunun." : $"✅ {n} cihaz dinliyor · kaynak: {_bridge.DeviceName}";
             if (!on) BarLevel.Width = 0;
+            UpdateMicUi();
         }
 
         private void ShowQr(string url)
@@ -154,7 +164,7 @@ namespace KulaklikBagla
         private void BtnCopyUrl_Click(object sender, RoutedEventArgs e)
         {
             if (!_bridge.Running) { TxtBridgeResult.Text = "Önce köprüyü başlatın."; return; }
-            try { Clipboard.SetText(_bridge.Url); TxtBridgeResult.Text = "Adres kopyalandı: " + _bridge.Url; } catch { }
+            try { Clipboard.SetText(CurrentUrl); TxtBridgeResult.Text = "Adres kopyalandı: " + CurrentUrl; } catch { }
         }
 
         private void BtnFirewall_Click(object sender, RoutedEventArgs e)
@@ -162,11 +172,114 @@ namespace KulaklikBagla
             try
             {
                 var exe = Process.GetCurrentProcess().MainModule?.FileName ?? "";
-                var args = $"advfirewall firewall add rule name=\"Kulaklik Bagla Wi-Fi Koprusu\" dir=in action=allow protocol=TCP localport={WifiBridgeService.Port} profile=any";
+                var args = $"advfirewall firewall add rule name=\"Kulaklik Bagla Wi-Fi Koprusu\" dir=in action=allow protocol=TCP localport={WifiBridgeService.Port},{WifiBridgeService.SecurePort} profile=any";
                 Process.Start(new ProcessStartInfo("netsh", args) { Verb = "runas", UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden });
                 TxtBridgeResult.Text = "İzin isteği gönderildi. Windows 'Evet' sorarsa onaylayın; sonra iPhone'da sayfayı yenileyin.";
             }
             catch { TxtBridgeResult.Text = "İzin verilmedi. Windows Güvenlik → Güvenlik duvarı → 'Uygulamaya izin ver' bölümünden Kulaklık Bağla'ya izin verin."; }
+        }
+
+        // ================== Yayın mikrofonu ==================
+        private string CurrentUrl => ChkMic?.IsChecked == true && _bridge.SecureUrl != null ? _bridge.SecureUrl : _bridge.Url;
+
+        private static string MicModeFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KulaklikBagla", "mikrofon-modu.txt");
+        private static bool Properties_MicMode
+        {
+            get { try { return File.Exists(MicModeFile) && File.ReadAllText(MicModeFile).Trim() == "1"; } catch { return false; } }
+            set { try { Directory.CreateDirectory(Path.GetDirectoryName(MicModeFile)); File.WriteAllText(MicModeFile, value ? "1" : "0"); } catch { } }
+        }
+
+        private void ChkMic_Changed(object sender, RoutedEventArgs e)
+        {
+            if (TxtBridgeUrl == null) return;
+            Properties_MicMode = ChkMic.IsChecked == true;
+            if (_bridge.Running)
+            {
+                ShowQr(CurrentUrl);
+                TxtBridgeResult.Text = ChkMic.IsChecked == true
+                    ? (_bridge.SecureUrl != null ? "Yayın modu açık: iPhone ile yeni QR kodu okutun (https://…). Safari uyarı verirse 'Ayrıntıları Göster → bu web sitesini ziyaret et'." : "⚠ " + (_bridge.SecureError ?? "Güvenli adres yok."))
+                    : "Normal mod: yalnızca dinleme.";
+            }
+            UpdateBridgeUi();
+        }
+
+        private void LoadMicOutputs()
+        {
+            if (CmbMicOut == null) return;
+            _micListLock = true;
+            var outs = MicReceiver.GetOutputs();
+            CmbMicOut.Items.Clear();
+            CmbMicOut.Items.Add(new MicReceiver.OutDevice { Id = null, Name = "Otomatik (VB-CABLE)" });
+            foreach (var o in outs) CmbMicOut.Items.Add(new MicReceiver.OutDevice { Id = o.Id, Name = o.Name + (o.IsVirtualCable ? "  ✓ sanal mikrofon" : o.IsDefault ? "  (varsayılan hoparlör — önerilmez)" : ""), IsVirtualCable = o.IsVirtualCable, IsDefault = o.IsDefault });
+            var sel = CmbMicOut.Items.Cast<MicReceiver.OutDevice>().FirstOrDefault(x => x.Id == _bridge.Mic.OutputDeviceId);
+            CmbMicOut.SelectedItem = sel ?? CmbMicOut.Items[0];
+            _micListLock = false;
+
+            var cable = outs.FirstOrDefault(x => x.IsVirtualCable);
+            var def = outs.FirstOrDefault(x => x.IsDefault);
+            BtnFixDefault.Visibility = Visibility.Collapsed;
+            if (cable == null)
+            {
+                TxtCable.Text = "⚠ Sanal mikrofon (VB-CABLE) kurulu değil. Windows'ta başka bir uygulamanın sesini mikrofon olarak kullanmak için bu ücretsiz sürücü gerekir.";
+                TxtCable.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xD0, 0x8A));
+                BtnCableDl.Visibility = Visibility.Visible;
+            }
+            else if (def != null && def.IsVirtualCable)
+            {
+                TxtCable.Text = "⚠ VB-CABLE kurulunca Windows varsayılan hoparlörü 'CABLE Input' yapmış. Bu durumda oyun sesi mikrofona karışır. Düzeltmek için düğmeye basın.";
+                TxtCable.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xD0, 0x8A));
+                BtnCableDl.Visibility = Visibility.Collapsed;
+                BtnFixDefault.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                TxtCable.Text = "✅ Sanal mikrofon hazır: " + cable.Name + "\nTikTok LIVE Studio'da mikrofon olarak 'CABLE Output (VB-Audio Virtual Cable)' seçin.";
+                TxtCable.Foreground = new SolidColorBrush(Color.FromRgb(0x9E, 0xE6, 0xB0));
+                BtnCableDl.Visibility = Visibility.Collapsed;
+            }
+            UpdateMicUi();
+        }
+
+        private void UpdateMicUi()
+        {
+            if (TxtMicState == null) return;
+            var m = _bridge.Mic;
+            if (!_bridge.Running) TxtMicState.Text = "Mikrofon kapalı. Köprüyü başlatın.";
+            else if (!m.Active) TxtMicState.Text = ChkMic.IsChecked == true ? "iPhone'da '🎙 Mikrofonu aç'a dokunmanız bekleniyor…" : "Mikrofon için 'Mikrofonu da kullan' kutusunu işaretleyin.";
+            else if (m.ActiveDeviceName == null) TxtMicState.Text = "🎙 iPhone'dan mikrofon geliyor ama gidecek yer yok. " + (m.LastError ?? "");
+            else TxtMicState.Text = "🔴 Mikrofon açık → " + m.ActiveDeviceName + (m.LastError != null ? "\n⚠ " + m.LastError : "");
+            if (!m.Active) BarMic.Width = 0;
+        }
+
+        private void CmbMicOut_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_micListLock || CmbMicOut.SelectedItem is not MicReceiver.OutDevice d) return;
+            _bridge.Mic.OutputDeviceId = d.Id;
+            UpdateMicUi();
+        }
+
+        private void SldMicGain_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (TxtMicGain == null) return;
+            _bridge.Mic.Gain = (float)(SldMicGain.Value / 100.0);
+            TxtMicGain.Text = "%" + (int)SldMicGain.Value;
+        }
+
+        private void BtnMicRefresh_Click(object sender, RoutedEventArgs e) => LoadMicOutputs();
+
+        private void BtnCableDl_Click(object sender, RoutedEventArgs e)
+        {
+            try { Process.Start(new ProcessStartInfo("https://vb-audio.com/Cable/") { UseShellExecute = true }); } catch { }
+        }
+
+        private void BtnFixDefault_Click(object sender, RoutedEventArgs e)
+        {
+            var target = MicReceiver.GetOutputs().FirstOrDefault(x => !x.IsVirtualCable);
+            if (target == null) { TxtCable.Text = "Sanal kablo dışında bir ses çıkışı bulunamadı."; return; }
+            _audio.SetDefault(target.Id, true);
+            if (_bridge.Running) _bridge.RestartCapture();
+            LoadMicOutputs();
+            TxtBridgeResult.Text = "Varsayılan hoparlör: " + target.Name;
         }
 
         // ================== Durum ==================

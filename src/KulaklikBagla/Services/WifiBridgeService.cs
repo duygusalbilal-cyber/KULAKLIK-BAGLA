@@ -13,6 +13,8 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using System.Security.Cryptography.X509Certificates;
 using Microsoft.Extensions.Logging;
 using NAudio.Wave;
 
@@ -25,6 +27,10 @@ namespace KulaklikBagla.Services
     public sealed class WifiBridgeService
     {
         public const int Port = 8730;
+        public const int SecurePort = 8731;   // mikrofon için HTTPS (Safari mikrofonu yalnızca HTTPS'te verir)
+
+        public readonly MicReceiver Mic = new MicReceiver();
+        private Guid _micOwner = Guid.Empty;
 
         private WebApplication _web;
         private WasapiLoopbackCapture _capture;
@@ -40,6 +46,9 @@ namespace KulaklikBagla.Services
 
         public bool Running { get; private set; }
         public string Url { get; private set; }
+        /// <summary>Mikrofonlu kullanım için HTTPS adresi (sertifika üretilemezse null).</summary>
+        public string SecureUrl { get; private set; }
+        public string SecureError { get; private set; }
         public string DeviceName { get; private set; }
         public int ClientCount => _clients.Count;
         public event Action ClientsChanged;
@@ -56,12 +65,22 @@ namespace KulaklikBagla.Services
 
                 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
                 builder.Logging.ClearProviders();
-                builder.WebHost.UseUrls($"http://0.0.0.0:{Port}");
+                X509Certificate2 cert = null;
+                SecureUrl = null; SecureError = null;
+                try { cert = CertService.GetServerCertificate(ip); SecureUrl = $"https://{ip}:{SecurePort}"; }
+                catch (Exception cex) { SecureError = "Güvenli bağlantı sertifikası oluşturulamadı: " + cex.Message; }
+                builder.WebHost.ConfigureKestrel(k =>
+                {
+                    k.ListenAnyIP(Port);
+                    if (cert != null) k.ListenAnyIP(SecurePort, l => { l.Protocols = HttpProtocols.Http1; l.UseHttps(cert); });
+                });
                 _web = builder.Build();
                 _web.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(10) });
 
                 _web.MapGet("/", () => Results.Content(BridgePage.Html, "text/html; charset=utf-8"));
                 _web.MapGet("/manifest.json", () => Results.Content(BridgePage.Manifest, "application/manifest+json"));
+                _web.MapGet("/sertifika.cer", () => CertService.RootCer == null ? Results.NotFound()
+                    : Results.File(CertService.RootCer, "application/x-x509-ca-cert", "KulaklikBagla-Sertifika.cer"));
                 _web.Map("/ws", (RequestDelegate)HandleSocket);
 
                 await _web.StartAsync();
@@ -72,7 +91,7 @@ namespace KulaklikBagla.Services
             catch (IOException ex) when (ex.Message.IndexOf("address", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 await StopAsync();
-                return (false, $"{Port} numaralı bağlantı noktası kullanımda. Uygulamanın başka bir kopyası açık olabilir.");
+                return (false, $"{Port}/{SecurePort} numaralı bağlantı noktası kullanımda. Uygulamanın başka bir kopyası açık olabilir.");
             }
             catch (Exception ex)
             {
@@ -88,6 +107,8 @@ namespace KulaklikBagla.Services
             _silenceTimer = null;
             try { _capture?.StopRecording(); _capture?.Dispose(); } catch { }
             _capture = null;
+            _micOwner = Guid.Empty;
+            Mic.End();
             foreach (var c in _clients.Values) c.Writer.TryComplete();
             _clients.Clear();
             ClientsChanged?.Invoke();
@@ -188,11 +209,21 @@ namespace KulaklikBagla.Services
                     await ws.SendAsync(new ArraySegment<byte>(header), WebSocketMessageType.Text, true, ct);
                     var reader = Task.Run(async () =>
                     {
-                        var buf = new byte[256];
+                        // iPhone'dan gelen: metin = mikrofon aç/kapa bilgisi, ikili = mikrofon sesi (16 bit, tek kanal)
+                        var buf = new byte[64 * 1024];
                         while (ws.State == WebSocketState.Open && !ct.IsCancellationRequested)
                         {
-                            var r = await ws.ReceiveAsync(new ArraySegment<byte>(buf), ct);
+                            int len = 0;
+                            WebSocketReceiveResult r;
+                            do
+                            {
+                                if (len >= buf.Length) Array.Resize(ref buf, buf.Length * 2);
+                                r = await ws.ReceiveAsync(new ArraySegment<byte>(buf, len, buf.Length - len), ct);
+                                len += r.Count;
+                            } while (!r.EndOfMessage && r.MessageType != WebSocketMessageType.Close);
                             if (r.MessageType == WebSocketMessageType.Close) break;
+                            if (r.MessageType == WebSocketMessageType.Text) HandleControl(id, Encoding.UTF8.GetString(buf, 0, len));
+                            else if (_micOwner == id) Mic.AddSamples(buf, len);
                         }
                     }, ct);
 
@@ -209,10 +240,33 @@ namespace KulaklikBagla.Services
                 finally
                 {
                     _clients.TryRemove(id, out _);
+                    if (_micOwner == id) { _micOwner = Guid.Empty; Mic.End(); }
                     ClientsChanged?.Invoke();
                     try { if (ws.State == WebSocketState.Open) await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "", CancellationToken.None); } catch { }
                 }
             }
+        }
+
+        private void HandleControl(Guid id, string json)
+        {
+            try
+            {
+                // Basit biçim: {"mic":1,"sr":48000} veya {"mic":0}
+                var m = System.Text.Json.JsonDocument.Parse(json).RootElement;
+                if (!m.TryGetProperty("mic", out var micEl)) return;
+                if (micEl.GetInt32() == 1)
+                {
+                    int sr = m.TryGetProperty("sr", out var srEl) ? srEl.GetInt32() : 48000;
+                    _micOwner = id;   // son açan iPhone geçerli olur
+                    Mic.Begin(sr);
+                }
+                else if (_micOwner == id)
+                {
+                    _micOwner = Guid.Empty;
+                    Mic.End();
+                }
+            }
+            catch { }
         }
 
         /// <summary>Bilgisayarın yerel ağdaki IPv4 adresini bulur (sanal adaptörleri atlar).</summary>

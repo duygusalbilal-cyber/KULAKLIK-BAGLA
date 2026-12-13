@@ -39,6 +39,13 @@ namespace KulaklikBagla.Services
   .seg{display:flex;gap:6px}
   .seg button{flex:1;padding:10px 4px;border-radius:10px;border:1px solid #2C3240;background:#232833;color:#F2F4F8;font-size:14px}
   .seg button.on{background:#0A84FF;border-color:#0A84FF}
+  #micBtn{width:100%;padding:14px;border-radius:12px;border:none;font-size:16px;font-weight:600;color:#fff;background:#232833;border:1px solid #2C3240}
+  #micBtn.on{background:linear-gradient(145deg,#FF453A,#D7281E);border-color:#FF453A}
+  #micBtn:disabled{opacity:.45}
+  .mmeter{height:6px;border-radius:3px;background:#232833;margin:12px 0 4px;overflow:hidden}
+  .mmeter i{display:block;height:100%;width:0;background:#FF453A;transition:width .08s}
+  .note{color:#8D96A8;font-size:13px;line-height:1.45;margin:8px 0 0}
+  .note a{color:#5AC8FA}
   ul{margin:0;padding-left:18px;color:#B6BECC;font-size:14px;line-height:1.55}
 </style>
 </head>
@@ -51,6 +58,12 @@ namespace KulaklikBagla.Services
   <div id="detail"></div>
   <div class="meter"><i id="lvl"></i></div>
 
+  <div class="card">
+    <label>🎙 Yayın mikrofonu (AirPods mikrofonu → bilgisayar)</label>
+    <button id="micBtn">🎙 Mikrofonu aç</button>
+    <div class="mmeter"><i id="micLvl"></i></div>
+    <div class="note" id="micNote"></div>
+  </div>
   <div class="card">
     <label>Ses düzeyi</label>
     <input id="vol" type="range" min="0" max="1.5" step="0.01" value="1">
@@ -101,6 +114,7 @@ namespace KulaklikBagla.Services
     keepAwake(); connect();
   }
   function stop(){
+    if(micOn) micStop();
     on=false; playBtn.classList.remove('on'); playBtn.textContent='▶';
     if(ws){ try{ws.close()}catch(e){} ws=null; }
     clearTimeout(retry);
@@ -113,8 +127,8 @@ namespace KulaklikBagla.Services
   function connect(){
     if(!on) return;
     setStatus('Bilgisayara bağlanılıyor…','');
-    ws=new WebSocket('ws://'+location.host+'/ws'); ws.binaryType='arraybuffer';
-    ws.onopen=function(){ next=0; setStatus('🎧 Dinleniyor','Bilgisayarın sesi bu cihaza geliyor'); };
+    ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws'); ws.binaryType='arraybuffer';
+    ws.onopen=function(){ next=0; setStatus('🎧 Dinleniyor','Bilgisayarın sesi bu cihaza geliyor'); if(micOn) sendMicHeader(); };
     ws.onmessage=function(e){
       if(typeof e.data==='string'){ try{fmt=JSON.parse(e.data)}catch(x){} return; }
       play(e.data);
@@ -135,6 +149,54 @@ namespace KulaklikBagla.Services
     src.start(next); next+=ab.duration;
     var t=performance.now(); if(t-lastLvl>60){ lvl.style.width=Math.min(100,peak*140)+'%'; lastLvl=t; }
   }
+
+  // ================= Mikrofon =================
+  var micBtn=document.getElementById('micBtn'), micNote=document.getElementById('micNote'), micLvl=document.getElementById('micLvl');
+  var micOn=false, micStream=null, micSrc=null, micProc=null, micMute=null, lastMicLvl=0;
+  var secure=window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+  if(!secure){
+    micBtn.disabled=true;
+    micNote.innerHTML='Mikrofon için bilgisayardaki uygulamada <b>“Mikrofonu da kullan (yayın modu)”</b> kutusunu işaretleyip <b>yeni QR kodu</b> okutun (adres <b>https://</b> ile başlar).';
+  } else {
+    micNote.innerHTML='Mikrofonu açınca AirPods mikrofonundaki sesiniz bilgisayara gider. Bilgisayarda TikTok LIVE Studio’da mikrofon olarak <b>CABLE Output</b> seçin.<br>Mikrofon açıkken AirPods’taki ses biraz telefon görüşmesi gibi olur; bu iPhone’un kuralıdır.<br>Mikrofon izni çıkmazsa: <a href="/sertifika.cer">sertifikayı yükleyin</a> → Ayarlar → Profil İndirildi → Yükle → Genel → Hakkında → Sertifika Güven Ayarları → aç.';
+  }
+  function sendMicHeader(){ if(ws&&ws.readyState===1&&ctx) ws.send(JSON.stringify({mic:1,sr:Math.round(ctx.sampleRate)})); }
+  function micStart(){
+    if(!on) start();
+    try{ if(navigator.audioSession) navigator.audioSession.type='play-and-record'; }catch(e){}
+    micBtn.disabled=true; micBtn.textContent='İzin bekleniyor…';
+    navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}}).then(function(stream){
+      micStream=stream; ctx.resume();
+      micSrc=ctx.createMediaStreamSource(stream);
+      micProc=ctx.createScriptProcessor(1024,1,1);
+      micMute=ctx.createGain(); micMute.gain.value=0;
+      micProc.onaudioprocess=function(ev){
+        if(!micOn||!ws||ws.readyState!==1) return;
+        var f=ev.inputBuffer.getChannelData(0), o=new Int16Array(f.length), peak=0;
+        for(var i=0;i<f.length;i++){ var v=f[i]; if(v>1)v=1; else if(v<-1)v=-1; o[i]=v*32767; var a=v<0?-v:v; if(a>peak)peak=a; }
+        if(ws.bufferedAmount<200000) ws.send(o.buffer);
+        var t=performance.now(); if(t-lastMicLvl>60){ micLvl.style.width=Math.min(100,peak*160)+'%'; lastMicLvl=t; }
+      };
+      micSrc.connect(micProc); micProc.connect(micMute); micMute.connect(ctx.destination);
+      micOn=true; sendMicHeader();
+      micBtn.disabled=false; micBtn.classList.add('on'); micBtn.textContent='🔴 Mikrofon açık — kapatmak için dokun';
+      var tr=stream.getAudioTracks()[0]; if(tr) det.textContent='Mikrofon: '+(tr.label||'AirPods');
+    }).catch(function(err){
+      micBtn.disabled=false; micBtn.textContent='🎙 Mikrofonu aç';
+      try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+      micNote.innerHTML='⚠ Mikrofon açılamadı ('+(err&&err.name||'hata')+'). Ayarlar → Safari → Mikrofon → “İzin Ver” yapın ve sayfayı yenileyin. Olmazsa <a href="/sertifika.cer">sertifikayı yükleyin</a> → Ayarlar → Profil İndirildi → Yükle → Genel → Hakkında → Sertifika Güven Ayarları → aç.';
+    });
+  }
+  function micStop(){
+    micOn=false;
+    if(ws&&ws.readyState===1) ws.send(JSON.stringify({mic:0}));
+    try{ micSrc&&micSrc.disconnect(); micProc&&micProc.disconnect(); micMute&&micMute.disconnect(); }catch(e){}
+    if(micStream) micStream.getTracks().forEach(function(t){t.stop()});
+    micStream=micSrc=micProc=micMute=null;
+    try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+    micBtn.classList.remove('on'); micBtn.textContent='🎙 Mikrofonu aç'; micLvl.style.width='0';
+  }
+  micBtn.onclick=function(){ micOn?micStop():micStart(); };
 
   function keepAwake(){
     try{ if('wakeLock' in navigator) navigator.wakeLock.request('screen').then(function(w){wake=w}).catch(function(){}); }catch(e){}

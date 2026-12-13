@@ -34,6 +34,20 @@ Bilgisayar ──(ev Wi‑Fi'ı)──► iPhone (Safari) ──(Bluetooth)─�
 
 Gecikme yaklaşık 0,2–0,4 sn'dir: müzik, video ve yayın için uygundur; hızlı oyunlar için değil.
 
+### 🎙️ Yayın mikrofonu (AirPods mikrofonuyla konuşma)
+
+```
+AirPods mikrofonu ──► iPhone (Safari) ──(Wi‑Fi)──► Bilgisayar ──► VB-CABLE ──► TikTok LIVE Studio / OBS / Discord
+```
+
+1. **[VB-CABLE](https://vb-audio.com/Cable/)**'ı kurun (ücretsiz sanal mikrofon; uygulamadaki düğme sayfayı açar). Kurulumdan sonra bilgisayarı yeniden başlatın.
+2. **Wi‑Fi Köprüsü → "Mikrofonu da kullan (yayın modu)"** kutusunu işaretleyin, köprüyü başlatın, **yeni** QR kodu okutun (`https://…:8731`).
+3. Safari "Bu bağlantı gizli değil" derse **Ayrıntıları Göster → bu web sitesini ziyaret et** (kendi bilgisayarınızdır).
+4. Sayfada **▶**, sonra **🎙 Mikrofonu aç** → izin verin.
+5. TikTok LIVE Studio'da mikrofon: **CABLE Output (VB-Audio Virtual Cable)**.
+
+Mikrofon açıkken iPhone AirPods'u görüşme moduna alır, dinlenen ses biraz düşük kaliteli olur. Mikrofon ~0,2–0,3 sn gecikir.
+
 ## Bluetooth ile doğrudan bağlantı
 
 Bilgisayarınızda Bluetooth yoksa (örneğin yalnızca **TP-Link Archer TX20U Plus** gibi Wi‑Fi adaptörü varsa) bir **USB Bluetooth adaptörü (Bluetooth 5.0 veya üstü)** takmanız gerekir. Uygulama bunu açılışta kontrol eder ve sizi yönlendirir.
@@ -58,4 +72,7 @@ src/KulaklikBagla/
   Services/BluetoothService.cs  Bluetooth kontrolü, tarama, eşleştirme, bağlanma
   Services/AirPodsBatteryService.cs  Pil okuma
   Services/AudioService.cs      Ses cihazları, varsayılan çıkış
+  Services/WifiBridgeService.cs Wi‑Fi köprüsü (HTTP 8730 + HTTPS 8731)
+  Services/MicReceiver.cs       iPhone'dan gelen mikrofonu sanal mikrofona aktarır
+  Services/CertService.cs       Mikrofon için yerel HTTPS sertifikası
 ```

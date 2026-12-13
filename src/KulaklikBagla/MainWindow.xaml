@@ -159,6 +159,47 @@
             </Grid>
           </Border>
 
+          <!-- ===== Yayın mikrofonu ===== -->
+          <Border Style="{StaticResource CardBorder}" BorderBrush="#5A2A2A">
+            <StackPanel>
+              <TextBlock Text="🎙  Yayın mikrofonu — AirPods mikrofonuyla konuş" Style="{StaticResource H2}"/>
+              <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,10" TextWrapping="Wrap"
+                Text="AirPods mikrofonundaki sesiniz iPhone üzerinden bu bilgisayara gelir ve sanal bir mikrofona (VB-CABLE) aktarılır. TikTok LIVE Studio, OBS veya Discord'da bu sanal mikrofonu seçersiniz."/>
+              <CheckBox x:Name="ChkMic" Content="Mikrofonu da kullan (yayın modu) — QR kodu güvenli (https) adrese geçer" Checked="ChkMic_Changed" Unchecked="ChkMic_Changed" Margin="0,0,0,12"/>
+
+              <Border x:Name="CableBox" CornerRadius="10" Padding="12" Margin="0,0,0,12" Background="#232833">
+                <StackPanel>
+                  <TextBlock x:Name="TxtCable" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                  <WrapPanel Margin="0,8,0,0">
+                    <Button x:Name="BtnCableDl" Content="⬇  VB-CABLE'ı indir (ücretsiz)" Style="{StaticResource Btn}" Click="BtnCableDl_Click"/>
+                    <Button Content="↻  Yenile" Style="{StaticResource BtnGhost}" Click="BtnMicRefresh_Click"/>
+                    <Button x:Name="BtnFixDefault" Content="Varsayılan hoparlörü düzelt" Style="{StaticResource BtnGhost}" Click="BtnFixDefault_Click" Visibility="Collapsed"/>
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+
+              <DockPanel Margin="0,0,0,10">
+                <TextBlock Text="Mikrofon sesi buraya gider:" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <ComboBox x:Name="CmbMicOut" MinWidth="280" Height="30" VerticalContentAlignment="Center" SelectionChanged="CmbMicOut_SelectionChanged"/>
+              </DockPanel>
+              <DockPanel Margin="0,0,0,10">
+                <TextBlock Text="Mikrofon gücü" Style="{StaticResource Sub}" Width="110" VerticalAlignment="Center"/>
+                <TextBlock x:Name="TxtMicGain" Text="%100" Style="{StaticResource Sub}" DockPanel.Dock="Right" Width="50" VerticalAlignment="Center" TextAlignment="Right"/>
+                <Slider x:Name="SldMicGain" Minimum="0" Maximum="300" Value="100" VerticalAlignment="Center" ValueChanged="SldMicGain_ValueChanged"/>
+              </DockPanel>
+              <DockPanel Margin="0,0,0,6">
+                <TextBlock Text="Mikrofon" Style="{StaticResource Sub}" Width="110"/>
+                <Border Height="8" CornerRadius="4" Background="#2E3440" VerticalAlignment="Center">
+                  <Border x:Name="BarMic" HorizontalAlignment="Left" Width="0" CornerRadius="4" Background="{StaticResource Red}"/>
+                </Border>
+              </DockPanel>
+              <TextBlock x:Name="TxtMicState" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,10" Text="Mikrofon kapalı."/>
+
+              <TextBlock Style="{StaticResource Sub}" LineHeight="21" TextWrapping="Wrap"
+                Text="Kurulum (bir kez):&#x0a;1. 'VB-CABLE'ı indir'e basın, zip'i açın, VBCABLE_Setup_x64.exe'ye sağ tıklayıp 'Yönetici olarak çalıştır' → Install Driver. Bilgisayarı yeniden başlatın.&#x0a;2. Bu uygulamada 'Mikrofonu da kullan' kutusunu işaretleyin, köprüyü başlatın ve iPhone ile YENİ QR kodu okutun.&#x0a;3. Safari 'Bu bağlantı gizli değil' derse: Ayrıntıları Göster → 'bu web sitesini ziyaret et' → Ziyaret Et. (Bu sizin kendi bilgisayarınız, güvenlidir.)&#x0a;4. Sayfada ▶'ye, sonra '🎙 Mikrofonu aç'a dokunun ve mikrofon iznini verin.&#x0a;5. TikTok LIVE Studio → Ayarlar → Ses → Mikrofon: 'CABLE Output (VB-Audio Virtual Cable)'. Masaüstü sesi (oyun sesi) eskisi gibi kalır.&#x0a;&#x0a;Not: Ses Wi‑Fi'dan geldiği için ~0,2–0,3 sn gecikir; konuşma için sorun olmaz."/>
+            </StackPanel>
+          </Border>
+
           <Border Style="{StaticResource CardBorder}">
             <StackPanel>
               <TextBlock Text="Nasıl kullanılır?" Style="{StaticResource H2}"/>
@@ -171,7 +212,7 @@
             <StackPanel>
               <TextBlock Text="Bilmeniz gerekenler" Style="{StaticResource H2}" Foreground="#FFD08A"/>
               <TextBlock Style="{StaticResource Sub}" Foreground="#E8D3B0" LineHeight="21"
-                Text="• Ses Wi‑Fi üzerinden geldiği için yaklaşık 0,2–0,4 saniye gecikme olur. Müzik, video, dizi ve yayın dinlemek için uygundur; PUBG gibi hızlı oyunlarda ayak sesleri geç duyulur.&#x0a;• Ses aynı anda bilgisayarın hoparlöründen/monitöründen de çalar; monitörün sesini kendi düğmesinden kısabilirsiniz.&#x0a;• iPhone'un sessiz mod anahtarı açıksa ses gelmeyebilir; kapatın.&#x0a;• iPhone ekranı kilitlenirse ses durur. Sayfa ekranı açık tutmaya çalışır; gerekirse Ayarlar → Ekran → Otomatik Kilit'i uzatın.&#x0a;• Mikrofon bu yolla taşınmaz; yalnızca bilgisayarın sesi iPhone'a gider."/>
+                Text="• Ses Wi‑Fi üzerinden geldiği için yaklaşık 0,2–0,4 saniye gecikme olur. Müzik, video, dizi ve yayın dinlemek için uygundur; PUBG gibi hızlı oyunlarda ayak sesleri geç duyulur.&#x0a;• Ses aynı anda bilgisayarın hoparlöründen/monitöründen de çalar; monitörün sesini kendi düğmesinden kısabilirsiniz.&#x0a;• iPhone'un sessiz mod anahtarı açıksa ses gelmeyebilir; kapatın.&#x0a;• iPhone ekranı kilitlenirse ses durur. Sayfa ekranı açık tutmaya çalışır; gerekirse Ayarlar → Ekran → Otomatik Kilit'i uzatın.&#x0a;• Mikrofon için yukarıdaki 'Yayın mikrofonu' bölümünü kullanın. Mikrofon açıkken iPhone, AirPods'u görüşme moduna alır; dinlediğiniz ses biraz düşük kaliteli olur."/>
             </StackPanel>
           </Border>
         </StackPanel>
