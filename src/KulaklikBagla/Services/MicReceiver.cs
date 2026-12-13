@@ -50,13 +50,16 @@ namespace KulaklikBagla.Services
                 }
             }
             catch { }
-            return list.OrderByDescending(x => x.IsVirtualCable).ThenBy(x => x.Name).ToList();
+            // "CABLE Input" (2 kanal) "CABLE In 16ch"ten önce gelsin
+            return list.OrderByDescending(x => x.IsVirtualCable)
+                       .ThenByDescending(x => (x.Name ?? "").IndexOf("CABLE Input", StringComparison.OrdinalIgnoreCase) >= 0)
+                       .ThenBy(x => x.Name).ToList();
         }
 
         public static bool IsCable(string name)
         {
             name = (name ?? "").ToLowerInvariant();
-            return name.Contains("cable input") || name.Contains("vb-audio") || name.Contains("voicemeeter input") || name.Contains("virtual cable");
+            return name.Contains("cable input") || name.Contains("cable in ") || name.Contains("vb-audio") || name.Contains("voicemeeter input") || name.Contains("virtual cable");
         }
 
         public static OutDevice FindCable() => GetOutputs().FirstOrDefault(x => x.IsVirtualCable);
@@ -98,7 +101,7 @@ namespace KulaklikBagla.Services
                     _buffer = NewBuffer();
                     ISampleProvider sp = new GainProvider(_buffer.ToSampleProvider(), this);
                     if (mix.SampleRate != _sampleRate) sp = new WdlResamplingSampleProvider(sp, mix.SampleRate);
-                    sp = new MonoToMulti(sp, Math.Max(1, Math.Min(8, mix.Channels)));
+                    sp = new MonoToMulti(sp, Math.Max(1, Math.Min(16, mix.Channels)));
                     _out = new WasapiOut(dev, AudioClientShareMode.Shared, true, 40);
                     _out.Init(sp);
                     _out.Play();

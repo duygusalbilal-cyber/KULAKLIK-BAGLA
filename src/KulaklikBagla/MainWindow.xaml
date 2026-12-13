@@ -180,7 +180,7 @@
 
               <DockPanel Margin="0,0,0,10">
                 <TextBlock Text="Mikrofon sesi buraya gider:" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                <ComboBox x:Name="CmbMicOut" MinWidth="280" Height="30" VerticalContentAlignment="Center" SelectionChanged="CmbMicOut_SelectionChanged"/>
+                <ComboBox x:Name="CmbMicOut" MinWidth="280" Height="30" Foreground="Black" FontSize="13" VerticalContentAlignment="Center" SelectionChanged="CmbMicOut_SelectionChanged"/>
               </DockPanel>
               <DockPanel Margin="0,0,0,10">
                 <TextBlock Text="Mikrofon gücü" Style="{StaticResource Sub}" Width="110" VerticalAlignment="Center"/>

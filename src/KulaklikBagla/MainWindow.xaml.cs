@@ -76,6 +76,9 @@ namespace KulaklikBagla
             _bridge.Mic.Level += lv => { if ((DateTime.Now - _lastMicUi).TotalMilliseconds < 80) return; _lastMicUi = DateTime.Now;
                 Dispatcher.BeginInvoke(new Action(() => { double w = (BarMic.Parent as Border)?.ActualWidth ?? 200; BarMic.Width = Math.Min(w, w * Math.Min(1, lv * 1.6)); })); };
             try { ChkMic.IsChecked = Properties_MicMode; } catch { }
+            var micTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+            micTimer.Tick += (s2, e2) => { if (PageKopru.Visibility == Visibility.Visible) UpdateMicUi(); };
+            micTimer.Start();
 
             BuildHelp();
             Loaded += async (s, e) => { LoadMicOutputs(); await RefreshAllAsync(); };
@@ -248,6 +251,10 @@ namespace KulaklikBagla
             else if (!m.Active) TxtMicState.Text = ChkMic.IsChecked == true ? "iPhone'da '🎙 Mikrofonu aç'a dokunmanız bekleniyor…" : "Mikrofon için 'Mikrofonu da kullan' kutusunu işaretleyin.";
             else if (m.ActiveDeviceName == null) TxtMicState.Text = "🎙 iPhone'dan mikrofon geliyor ama gidecek yer yok. " + (m.LastError ?? "");
             else TxtMicState.Text = "🔴 Mikrofon açık → " + m.ActiveDeviceName + (m.LastError != null ? "\n⚠ " + m.LastError : "");
+            var defOut = MicReceiver.GetOutputs().FirstOrDefault(x => x.IsDefault);
+            if (defOut != null && defOut.IsVirtualCable)
+                TxtMicState.Text += "\n⚠ Windows ses çıkışı şu an '" + defOut.Name + "'. Oyun sesi mikrofona karışır ve kendi sesinizi geri duyarsınız. Sağ alttaki hoparlör simgesinden gerçek çıkışı (Dijital Çıkış / G274F) seçin veya 'Varsayılan hoparlörü düzelt'e basın.";
+            if (BtnFixDefault != null) BtnFixDefault.Visibility = defOut != null && defOut.IsVirtualCable ? Visibility.Visible : Visibility.Collapsed;
             if (!m.Active) BarMic.Width = 0;
         }
 
