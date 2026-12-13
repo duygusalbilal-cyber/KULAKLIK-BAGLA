@@ -7,6 +7,8 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.IO;
 using System.Windows.Threading;
 using KulaklikBagla.Services;
 
@@ -29,6 +31,8 @@ namespace KulaklikBagla
         private readonly BluetoothService _bt = new BluetoothService();
         private readonly AirPodsBatteryService _bat = new AirPodsBatteryService();
         private readonly AudioService _audio = new AudioService();
+        private readonly WifiBridgeService _bridge = new WifiBridgeService();
+        private DateTime _lastLevelUi = DateTime.MinValue;
 
         private readonly ObservableCollection<Row> _found = new ObservableCollection<Row>();
         private readonly ObservableCollection<Row> _paired = new ObservableCollection<Row>();
@@ -62,9 +66,13 @@ namespace KulaklikBagla
             _bat.Updated += s => Dispatcher.Invoke(() => OnBattery(s));
             _batTimer.Tick += (s, e) => RefreshBatteryAge();
 
+            _bridge.ClientsChanged += () => Dispatcher.BeginInvoke(new Action(UpdateBridgeUi));
+            _bridge.Level += lv => { if ((DateTime.Now - _lastLevelUi).TotalMilliseconds < 80) return; _lastLevelUi = DateTime.Now;
+                Dispatcher.BeginInvoke(new Action(() => { double w = (BarLevel.Parent as Border)?.ActualWidth ?? 200; BarLevel.Width = Math.Min(w, w * Math.Min(1, lv * 1.4)); })); };
+
             BuildHelp();
             Loaded += async (s, e) => await RefreshAllAsync();
-            Closing += (s, e) => { _bt.StopScan(); _bat.Stop(); };
+            Closing += (s, e) => { _bt.StopScan(); _bat.Stop(); Task.Run(() => _bridge.StopAsync()).Wait(1500); };
         }
 
         // ================== Gezinme ==================
@@ -74,6 +82,7 @@ namespace KulaklikBagla
             var tag = (sender as RadioButton)?.Tag as string;
             PageDurum.Visibility = tag == "Durum" ? Visibility.Visible : Visibility.Collapsed;
             PageBagla.Visibility = tag == "Bagla" ? Visibility.Visible : Visibility.Collapsed;
+            PageKopru.Visibility = tag == "Kopru" ? Visibility.Visible : Visibility.Collapsed;
             PagePil.Visibility = tag == "Pil" ? Visibility.Visible : Visibility.Collapsed;
             PageSes.Visibility = tag == "Ses" ? Visibility.Visible : Visibility.Collapsed;
             PageYardim.Visibility = tag == "Yardim" ? Visibility.Visible : Visibility.Collapsed;
@@ -85,6 +94,80 @@ namespace KulaklikBagla
         }
         private void GoPil_Click(object sender, RoutedEventArgs e) => NavPil.IsChecked = true;
         private void BtnGoPair_Click(object sender, RoutedEventArgs e) => NavBagla.IsChecked = true;
+        private void GoKopru_Click(object sender, RoutedEventArgs e) => NavKopru.IsChecked = true;
+
+        // ================== Wi-Fi Köprüsü ==================
+        private async void BtnBridge_Click(object sender, RoutedEventArgs e)
+        {
+            BtnBridge.IsEnabled = false;
+            if (_bridge.Running)
+            {
+                await _bridge.StopAsync();
+                TxtBridgeResult.Text = "Köprü kapatıldı.";
+            }
+            else
+            {
+                TxtBridgeResult.Text = "Başlatılıyor…";
+                var (ok, msg) = await _bridge.StartAsync();
+                TxtBridgeResult.Text = ok ? "Windows güvenlik duvarı izin isterse 'İzin ver'e basın (Özel ve Ortak ağları işaretleyin). iPhone bağlanamazsa 'Güvenlik duvarı izni ver' düğmesini kullanın." : "⚠ " + msg;
+                if (ok) ShowQr(_bridge.Url);
+            }
+            BtnBridge.IsEnabled = true;
+            UpdateBridgeUi();
+        }
+
+        private void UpdateBridgeUi()
+        {
+            bool on = _bridge.Running;
+            BtnBridge.Content = on ? "⏹  Köprüyü durdur" : "▶  Köprüyü başlat";
+            TxtBridgeTitle.Text = on ? "📡 Köprü açık" : "Köprü kapalı";
+            TxtBridgeDesc.Text = on ? "iPhone'da Safari ile bu adresi açın veya QR kodu okutun:" : "Başlatmak için düğmeye basın.";
+            TxtBridgeUrl.Text = on ? _bridge.Url : "";
+            TxtBridgeUrl.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            QrBox.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            LevelRow.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            int n = _bridge.ClientCount;
+            TxtBridgeClients.Text = !on ? "" : n == 0 ? "Bağlı cihaz yok — iPhone'da sayfayı açıp ▶'ye dokunun." : $"✅ {n} cihaz dinliyor · kaynak: {_bridge.DeviceName}";
+            if (!on) BarLevel.Width = 0;
+        }
+
+        private void ShowQr(string url)
+        {
+            try
+            {
+                using (var gen = new QRCoder.QRCodeGenerator())
+                using (var data = gen.CreateQrCode(url, QRCoder.QRCodeGenerator.ECCLevel.M))
+                {
+                    var png = new QRCoder.PngByteQRCode(data).GetGraphic(8);
+                    var bmp = new BitmapImage();
+                    using (var ms = new MemoryStream(png))
+                    {
+                        bmp.BeginInit(); bmp.CacheOption = BitmapCacheOption.OnLoad; bmp.StreamSource = ms; bmp.EndInit();
+                    }
+                    bmp.Freeze();
+                    ImgQr.Source = bmp;
+                }
+            }
+            catch { QrBox.Visibility = Visibility.Collapsed; }
+        }
+
+        private void BtnCopyUrl_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_bridge.Running) { TxtBridgeResult.Text = "Önce köprüyü başlatın."; return; }
+            try { Clipboard.SetText(_bridge.Url); TxtBridgeResult.Text = "Adres kopyalandı: " + _bridge.Url; } catch { }
+        }
+
+        private void BtnFirewall_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var exe = Process.GetCurrentProcess().MainModule?.FileName ?? "";
+                var args = $"advfirewall firewall add rule name=\"Kulaklik Bagla Wi-Fi Koprusu\" dir=in action=allow protocol=TCP localport={WifiBridgeService.Port} profile=any";
+                Process.Start(new ProcessStartInfo("netsh", args) { Verb = "runas", UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden });
+                TxtBridgeResult.Text = "İzin isteği gönderildi. Windows 'Evet' sorarsa onaylayın; sonra iPhone'da sayfayı yenileyin.";
+            }
+            catch { TxtBridgeResult.Text = "İzin verilmedi. Windows Güvenlik → Güvenlik duvarı → 'Uygulamaya izin ver' bölümünden Kulaklık Bağla'ya izin verin."; }
+        }
 
         // ================== Durum ==================
         private async Task RefreshAllAsync()

@@ -47,8 +47,11 @@
           <RadioButton x:Name="NavDurum" Style="{StaticResource Nav}" GroupName="nav" IsChecked="True" Checked="Nav_Checked" Tag="Durum">
             <TextBlock Text="🏠   Durum" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
           </RadioButton>
+          <RadioButton x:Name="NavKopru" Style="{StaticResource Nav}" GroupName="nav" Checked="Nav_Checked" Tag="Kopru">
+            <TextBlock Text="📡   Wi‑Fi Köprüsü" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+          </RadioButton>
           <RadioButton x:Name="NavBagla" Style="{StaticResource Nav}" GroupName="nav" Checked="Nav_Checked" Tag="Bagla">
-            <TextBlock Text="🔗   Bağla / Eşleştir" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+            <TextBlock Text="🔗   Bluetooth ile Bağla" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
           </RadioButton>
           <RadioButton x:Name="NavPil" Style="{StaticResource Nav}" GroupName="nav" Checked="Nav_Checked" Tag="Pil">
             <TextBlock Text="🔋   Pil Durumu" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
@@ -99,6 +102,14 @@
               <TextBlock Text="Ne yapmalı?" FontWeight="SemiBold" Margin="0,4,0,4"/>
               <TextBlock Style="{StaticResource Sub}" Foreground="#E8D3B0"
                 Text="1. Bir USB Bluetooth adaptörü alın (Bluetooth 5.0 veya üstü; örnek: TP-Link UB500 ya da benzeri küçük USB çubuk). Fiyatı genelde düşüktür.&#x0a;2. Bilgisayarın arkasındaki bir USB girişine takın. Windows 11 sürücüyü genelde kendisi kurar.&#x0a;3. Bu uygulamada 'Tekrar kontrol et'e basın; ardından AirPods'u eşleştirin.&#x0a;&#x0a;İpucu: Adaptörü kasanın arkasına değil, USB uzatma kablosuyla masanın üstüne yakın yerleştirirseniz bağlantı daha az kopar."/>
+              <Border Background="#12233A" CornerRadius="12" Padding="14" Margin="0,14,0,0">
+                <StackPanel>
+                  <TextBlock Text="📡  Adaptör almadan: Wi‑Fi Köprüsü" FontWeight="SemiBold" FontSize="15"/>
+                  <TextBlock Style="{StaticResource Sub}" Foreground="#B9CCE6" Margin="0,4,0,10"
+                    Text="Bluetooth olmadan da dinleyebilirsiniz: bilgisayarın sesi Wi‑Fi üzerinden iPhone'unuza gider, iPhone da AirPods'a iletir."/>
+                  <Button Content="Wi‑Fi Köprüsünü aç →" Style="{StaticResource Btn}" HorizontalAlignment="Left" Click="GoKopru_Click"/>
+                </StackPanel>
+              </Border>
             </StackPanel>
           </Border>
 
@@ -111,6 +122,56 @@
                 <Button Content="Sesi AirPods'a ver" Style="{StaticResource Btn}" Click="BtnBestOut_Click"/>
                 <Button Content="Pil durumunu gör" Style="{StaticResource BtnGhost}" Click="GoPil_Click"/>
               </WrapPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- ================= WI-FI KÖPRÜSÜ ================= -->
+        <StackPanel x:Name="PageKopru" Visibility="Collapsed">
+          <TextBlock Text="Wi‑Fi Köprüsü — Bluetooth'suz dinle" Style="{StaticResource H1}"/>
+          <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,18"
+            Text="Bilgisayarınızın sesi ev Wi‑Fi'ı üzerinden iPhone'a gönderilir; iPhone da zaten bağlı olduğu AirPods'a çalar. Bluetooth adaptörü gerekmez."/>
+
+          <Border Style="{StaticResource CardBorder}">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock x:Name="TxtBridgeTitle" Text="Köprü kapalı" Style="{StaticResource H2}"/>
+                <TextBlock x:Name="TxtBridgeDesc" Style="{StaticResource Sub}" Text="Başlatmak için düğmeye basın." Margin="0,0,0,10"/>
+                <TextBlock x:Name="TxtBridgeUrl" FontSize="22" FontWeight="SemiBold" Foreground="#5AC8FA" Margin="0,0,0,6" Visibility="Collapsed"/>
+                <TextBlock x:Name="TxtBridgeClients" Style="{StaticResource Sub}" Margin="0,0,0,8"/>
+                <DockPanel Margin="0,0,0,12" x:Name="LevelRow" Visibility="Collapsed">
+                  <TextBlock Text="Ses" Style="{StaticResource Sub}" Width="36"/>
+                  <Border Height="8" CornerRadius="4" Background="#2E3440" VerticalAlignment="Center">
+                    <Border x:Name="BarLevel" HorizontalAlignment="Left" Width="0" CornerRadius="4" Background="{StaticResource Green}"/>
+                  </Border>
+                </DockPanel>
+                <WrapPanel>
+                  <Button x:Name="BtnBridge" Content="▶  Köprüyü başlat" Style="{StaticResource Btn}" Click="BtnBridge_Click"/>
+                  <Button Content="Güvenlik duvarı izni ver" Style="{StaticResource BtnGhost}" Click="BtnFirewall_Click"/>
+                  <Button Content="Adresi kopyala" Style="{StaticResource BtnGhost}" Click="BtnCopyUrl_Click"/>
+                </WrapPanel>
+                <TextBlock x:Name="TxtBridgeResult" Style="{StaticResource Sub}"/>
+              </StackPanel>
+              <Border Grid.Column="1" Background="White" CornerRadius="12" Padding="8" Margin="16,0,0,0" VerticalAlignment="Top" x:Name="QrBox" Visibility="Collapsed">
+                <Image x:Name="ImgQr" Width="170" Height="170" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+              </Border>
+            </Grid>
+          </Border>
+
+          <Border Style="{StaticResource CardBorder}">
+            <StackPanel>
+              <TextBlock Text="Nasıl kullanılır?" Style="{StaticResource H2}"/>
+              <TextBlock Style="{StaticResource Sub}" LineHeight="22"
+                Text="1. AirPods'u iPhone'unuza bağlayın (her zamanki gibi).&#x0a;2. iPhone ile bu bilgisayar aynı Wi‑Fi ağında olsun.&#x0a;3. Yukarıdaki 'Köprüyü başlat'a basın. Windows güvenlik duvarı sorarsa 'İzin ver'e basın.&#x0a;4. iPhone kamerasıyla QR kodu okutun (veya Safari'ye adresi yazın).&#x0a;5. Açılan sayfada büyük ▶ düğmesine dokunun. Bilgisayarın sesi AirPods'tan gelir.&#x0a;&#x0a;İpucu: Safari'de Paylaş → 'Ana Ekrana Ekle' derseniz köprü sayfası uygulama gibi açılır."/>
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource CardBorder}" Background="#231B10" BorderBrush="#5A3A12">
+            <StackPanel>
+              <TextBlock Text="Bilmeniz gerekenler" Style="{StaticResource H2}" Foreground="#FFD08A"/>
+              <TextBlock Style="{StaticResource Sub}" Foreground="#E8D3B0" LineHeight="21"
+                Text="• Ses Wi‑Fi üzerinden geldiği için yaklaşık 0,2–0,4 saniye gecikme olur. Müzik, video, dizi ve yayın dinlemek için uygundur; PUBG gibi hızlı oyunlarda ayak sesleri geç duyulur.&#x0a;• Ses aynı anda bilgisayarın hoparlöründen/monitöründen de çalar; monitörün sesini kendi düğmesinden kısabilirsiniz.&#x0a;• iPhone'un sessiz mod anahtarı açıksa ses gelmeyebilir; kapatın.&#x0a;• iPhone ekranı kilitlenirse ses durur. Sayfa ekranı açık tutmaya çalışır; gerekirse Ayarlar → Ekran → Otomatik Kilit'i uzatın.&#x0a;• Mikrofon bu yolla taşınmaz; yalnızca bilgisayarın sesi iPhone'a gider."/>
             </StackPanel>
           </Border>
         </StackPanel>

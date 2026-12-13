@@ -14,14 +14,29 @@ Windows "bilinmeyen yayımcı" uyarısı verirse **Ek bilgi → Yine de çalış
 | Bölüm | Özellik |
 |---|---|
 | 🏠 **Durum** | Bilgisayarda Bluetooth var mı, açık mı kontrol eder; yoksa ne yapılması gerektiğini anlatır. Kapalıysa tek tuşla açar. |
-| 🔗 **Bağla / Eşleştir** | Adım adım eşleştirme rehberi, yakındaki AirPods'u bulur ve eşleştirir. Eşleşmiş AirPods'a bağlanır, sorunlu eşleşmeyi kaldırır. |
+| 📡 **Wi‑Fi Köprüsü** | **Bluetooth'suz dinleme:** bilgisayarın sesi Wi‑Fi üzerinden iPhone'a gider, iPhone da AirPods'a çalar. QR kodu okutup ▶'ye dokunmak yeterli. |
+| 🔗 **Bluetooth ile Bağla** | Adım adım eşleştirme rehberi, yakındaki AirPods'u bulur ve eşleştirir. Eşleşmiş AirPods'a bağlanır, sorunlu eşleşmeyi kaldırır. |
 | 🔋 **Pil Durumu** | Sol, sağ kulaklık ve kutunun pil yüzdesini, şarj durumunu ve modeli gösterir. |
 | 🎧 **Ses Ayarı** | Tek tıkla sesi AirPods'un **yüksek kaliteli** stereo çıkışına alır; ses çıkışı, ses düzeyi ve mikrofon seçimi. |
 | 🛠 **Sorun Giderme** | Boğuk ses, ses gelmemesi, kopma, gecikme, iPhone'a geri geçme gibi sorunların çözümleri. |
 
-## ⚠️ Önemli: Bluetooth gerekir
+## 📡 Bluetooth yoksa: Wi‑Fi Köprüsü
 
-AirPods yalnızca **Bluetooth** ile bağlanır. Bilgisayarınızda Bluetooth yoksa (örneğin yalnızca **TP-Link Archer TX20U Plus** gibi Wi‑Fi adaptörü varsa) bir **USB Bluetooth adaptörü (Bluetooth 5.0 veya üstü)** takmanız gerekir. Uygulama bunu açılışta kontrol eder ve sizi yönlendirir.
+AirPods'un kablosu olmadığı için sesi bir cihazın kablosuz göndermesi gerekir. Bilgisayarda Bluetooth yoksa bu işi **iPhone** yapar:
+
+```
+Bilgisayar ──(ev Wi‑Fi'ı)──► iPhone (Safari) ──(Bluetooth)──► AirPods
+```
+
+1. AirPods iPhone'a bağlı olsun, iPhone ile bilgisayar aynı Wi‑Fi'da olsun.
+2. Uygulamada **Wi‑Fi Köprüsü → Köprüyü başlat** (güvenlik duvarı sorarsa **İzin ver**).
+3. iPhone kamerasıyla QR kodu okutun, açılan sayfada **▶**'ye dokunun.
+
+Gecikme yaklaşık 0,2–0,4 sn'dir: müzik, video ve yayın için uygundur; hızlı oyunlar için değil.
+
+## Bluetooth ile doğrudan bağlantı
+
+Bilgisayarınızda Bluetooth yoksa (örneğin yalnızca **TP-Link Archer TX20U Plus** gibi Wi‑Fi adaptörü varsa) bir **USB Bluetooth adaptörü (Bluetooth 5.0 veya üstü)** takmanız gerekir. Uygulama bunu açılışta kontrol eder ve sizi yönlendirir.
 
 ## 🎙️ Ses kalitesi ipucu
 
