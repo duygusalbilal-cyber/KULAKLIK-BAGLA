@@ -272,6 +272,31 @@ namespace KulaklikBagla
             TxtMicGain.Text = "%" + (int)SldMicGain.Value;
         }
 
+        /// <summary>
+        /// Windows'ta varsayılan mikrofonu "CABLE Output", varsayılan hoparlörü (görüşme dahil) gerçek çıkış yapar.
+        /// Böylece Steam, Discord, TikTok LIVE Studio gibi "varsayılan cihaz" kullanan tüm uygulamalar AirPods mikrofonunu alır.
+        /// </summary>
+        private void BtnMicAllApps_Click(object sender, RoutedEventArgs e)
+        {
+            var ins = _audio.GetDevices(true);
+            var cableOut = ins.FirstOrDefault(d => d.Name.IndexOf("CABLE Output", StringComparison.OrdinalIgnoreCase) >= 0)
+                        ?? ins.FirstOrDefault(d => d.Name.IndexOf("VB-Audio", StringComparison.OrdinalIgnoreCase) >= 0);
+            if (cableOut == null) { TxtCable.Text = "⚠ 'CABLE Output' kayıt cihazı bulunamadı. VB-CABLE'ı kurup bilgisayarı yeniden başlatın."; return; }
+
+            var outs = MicReceiver.GetOutputs();
+            var def = outs.FirstOrDefault(x => x.IsDefault);
+            var speaker = def != null && !def.IsVirtualCable ? def : outs.FirstOrDefault(x => !x.IsVirtualCable);
+
+            bool okMic = _audio.SetDefault(cableOut.Id, true);
+            bool okSpk = speaker != null && _audio.SetDefault(speaker.Id, true);
+            if (_bridge.Running) _bridge.RestartCapture();
+            LoadMicOutputs();
+            TxtCable.Text = (okMic ? "✅ Varsayılan mikrofon: " + cableOut.Name : "⚠ Mikrofon ayarlanamadı")
+                + "\n" + (okSpk ? "✅ Varsayılan hoparlör (görüşme dahil): " + speaker.Name : "⚠ Hoparlör ayarlanamadı")
+                + "\nSteam / Discord'da ses cihazları 'Varsayılan' ise artık AirPods mikrofonunu kullanır. Uygulama açıksa sesli kanaldan çıkıp tekrar girin.";
+            TxtCable.Foreground = new SolidColorBrush(Color.FromRgb(0x9E, 0xE6, 0xB0));
+        }
+
         private void BtnMicRefresh_Click(object sender, RoutedEventArgs e) => LoadMicOutputs();
 
         private void BtnCableDl_Click(object sender, RoutedEventArgs e)

@@ -172,6 +172,7 @@
                   <TextBlock x:Name="TxtCable" TextWrapping="Wrap" FontWeight="SemiBold"/>
                   <WrapPanel Margin="0,8,0,0">
                     <Button x:Name="BtnCableDl" Content="⬇  VB-CABLE'ı indir (ücretsiz)" Style="{StaticResource Btn}" Click="BtnCableDl_Click"/>
+                    <Button x:Name="BtnMicAllApps" Content="🎯  Steam / Discord / TikTok için tek tıkla ayarla" Style="{StaticResource Btn}" Click="BtnMicAllApps_Click"/>
                     <Button Content="↻  Yenile" Style="{StaticResource BtnGhost}" Click="BtnMicRefresh_Click"/>
                     <Button x:Name="BtnFixDefault" Content="Varsayılan hoparlörü düzelt" Style="{StaticResource BtnGhost}" Click="BtnFixDefault_Click" Visibility="Collapsed"/>
                   </WrapPanel>
