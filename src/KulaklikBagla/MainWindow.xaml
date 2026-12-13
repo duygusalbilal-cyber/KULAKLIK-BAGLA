@@ -1,0 +1,263 @@
+<Window x:Class="KulaklikBagla.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Kulaklık Bağla — AirPods Bağlantı Merkezi" Height="720" Width="1080"
+        MinHeight="560" MinWidth="860" WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Bg}" Icon="Assets/app.ico">
+
+  <Window.Resources>
+    <DataTemplate x:Key="DeviceTemplate">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="{Binding Icon}" FontSize="22" Margin="0,0,12,0" VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14.5"/>
+          <TextBlock Text="{Binding Sub}" Style="{StaticResource Sub}" FontSize="12.5"/>
+        </StackPanel>
+        <Border Grid.Column="2" Background="{Binding BadgeBrush}" CornerRadius="8" Padding="8,3" VerticalAlignment="Center"
+                Visibility="{Binding BadgeVisibility}">
+          <TextBlock Text="{Binding Badge}" FontSize="11.5" FontWeight="SemiBold"/>
+        </Border>
+      </Grid>
+    </DataTemplate>
+  </Window.Resources>
+
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="240"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+
+    <!-- ===== Yan menü ===== -->
+    <Border Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,22,16,24">
+          <Image Source="Assets/logo.png" Width="42" Height="42"/>
+          <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="Kulaklık Bağla" FontSize="17" FontWeight="SemiBold"/>
+            <TextBlock Text="AirPods · Windows" Style="{StaticResource Sub}" FontSize="12"/>
+          </StackPanel>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" x:Name="TxtVersion" Style="{StaticResource Sub}" FontSize="11.5" Margin="22,0,0,16" Text="Sürüm 1.0"/>
+        <StackPanel>
+          <RadioButton x:Name="NavDurum" Style="{StaticResource Nav}" GroupName="nav" IsChecked="True" Checked="Nav_Checked" Tag="Durum">
+            <TextBlock Text="🏠   Durum" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+          </RadioButton>
+          <RadioButton x:Name="NavBagla" Style="{StaticResource Nav}" GroupName="nav" Checked="Nav_Checked" Tag="Bagla">
+            <TextBlock Text="🔗   Bağla / Eşleştir" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+          </RadioButton>
+          <RadioButton x:Name="NavPil" Style="{StaticResource Nav}" GroupName="nav" Checked="Nav_Checked" Tag="Pil">
+            <TextBlock Text="🔋   Pil Durumu" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+          </RadioButton>
+          <RadioButton x:Name="NavSes" Style="{StaticResource Nav}" GroupName="nav" Checked="Nav_Checked" Tag="Ses">
+            <TextBlock Text="🎧   Ses Ayarı" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+          </RadioButton>
+          <RadioButton x:Name="NavYardim" Style="{StaticResource Nav}" GroupName="nav" Checked="Nav_Checked" Tag="Yardim">
+            <TextBlock Text="🛠   Sorun Giderme" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+          </RadioButton>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- ===== İçerik ===== -->
+    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="32,26,32,20">
+      <Grid MaxWidth="860" HorizontalAlignment="Left">
+
+        <!-- ================= DURUM ================= -->
+        <StackPanel x:Name="PageDurum">
+          <TextBlock Text="Merhaba 👋" Style="{StaticResource H1}"/>
+          <TextBlock Text="AirPods'unuzu bu bilgisayara bağlamak için önce Bluetooth durumunu kontrol ediyoruz." Style="{StaticResource Sub}" Margin="0,0,0,20"/>
+
+          <Border Style="{StaticResource CardBorder}">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Border x:Name="BtIconBg" Width="58" Height="58" CornerRadius="16" Background="#1F2A3A" VerticalAlignment="Top">
+                <TextBlock x:Name="TxtBtIcon" Text="⏳" FontSize="28" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <StackPanel Grid.Column="1" Margin="16,0,0,0">
+                <TextBlock x:Name="TxtBtTitle" Text="Bluetooth kontrol ediliyor…" Style="{StaticResource H2}"/>
+                <TextBlock x:Name="TxtBtDesc" Style="{StaticResource Sub}" Text="Lütfen bekleyin." Margin="0,0,0,12"/>
+                <WrapPanel>
+                  <Button x:Name="BtnBtOn" Content="Bluetooth'u aç" Style="{StaticResource Btn}" Click="BtnBtOn_Click" Visibility="Collapsed"/>
+                  <Button x:Name="BtnGoPair" Content="AirPods'u eşleştir →" Style="{StaticResource Btn}" Click="BtnGoPair_Click" Visibility="Collapsed"/>
+                  <Button Content="Tekrar kontrol et" Style="{StaticResource BtnGhost}" Click="BtnRecheck_Click"/>
+                  <Button Content="Windows Bluetooth ayarları" Style="{StaticResource BtnGhost}" Click="OpenBtSettings_Click"/>
+                </WrapPanel>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border x:Name="CardNoBt" Style="{StaticResource CardBorder}" BorderBrush="#5A3A12" Background="#231B10" Visibility="Collapsed">
+            <StackPanel>
+              <TextBlock Text="🛒  Bluetooth adaptörü gerekiyor" Style="{StaticResource H2}" Foreground="#FFD08A"/>
+              <TextBlock Style="{StaticResource Sub}" Foreground="#E8D3B0" Margin="0,0,0,8"
+                Text="AirPods yalnızca Bluetooth ile bağlanır. Bu bilgisayarda Bluetooth donanımı bulunamadı. TP-Link Archer TX20U Plus gibi bazı USB Wi‑Fi adaptörleri yalnızca Wi‑Fi içerir, Bluetooth içermez; anakartta da dahili Bluetooth yoksa ayrı bir adaptör gerekir."/>
+              <TextBlock Text="Ne yapmalı?" FontWeight="SemiBold" Margin="0,4,0,4"/>
+              <TextBlock Style="{StaticResource Sub}" Foreground="#E8D3B0"
+                Text="1. Bir USB Bluetooth adaptörü alın (Bluetooth 5.0 veya üstü; örnek: TP-Link UB500 ya da benzeri küçük USB çubuk). Fiyatı genelde düşüktür.&#x0a;2. Bilgisayarın arkasındaki bir USB girişine takın. Windows 11 sürücüyü genelde kendisi kurar.&#x0a;3. Bu uygulamada 'Tekrar kontrol et'e basın; ardından AirPods'u eşleştirin.&#x0a;&#x0a;İpucu: Adaptörü kasanın arkasına değil, USB uzatma kablosuyla masanın üstüne yakın yerleştirirseniz bağlantı daha az kopar."/>
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource CardBorder}">
+            <StackPanel>
+              <TextBlock Text="🎧  Kulaklık ve ses" Style="{StaticResource H2}"/>
+              <TextBlock x:Name="TxtPairedSummary" Style="{StaticResource Sub}" Text="—"/>
+              <TextBlock x:Name="TxtOutputSummary" Style="{StaticResource Sub}" Text="—" Margin="0,4,0,12"/>
+              <WrapPanel>
+                <Button Content="Sesi AirPods'a ver" Style="{StaticResource Btn}" Click="BtnBestOut_Click"/>
+                <Button Content="Pil durumunu gör" Style="{StaticResource BtnGhost}" Click="GoPil_Click"/>
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- ================= BAĞLA ================= -->
+        <StackPanel x:Name="PageBagla" Visibility="Collapsed">
+          <TextBlock Text="AirPods'u eşleştir" Style="{StaticResource H1}"/>
+          <TextBlock Text="İlk kez bağlıyorsanız bu adımları izleyin. Bir kez eşleştirdikten sonra tekrar yapmanız gerekmez." Style="{StaticResource Sub}" Margin="0,0,0,18"/>
+
+          <Border Style="{StaticResource CardBorder}">
+            <StackPanel>
+              <TextBlock Text="Adımlar" Style="{StaticResource H2}"/>
+              <TextBlock Style="{StaticResource Sub}" LineHeight="22"
+                Text="1. AirPods'u kutusuna koyun, kapağı AÇIK bırakın.&#x0a;2. Kutunun arkasındaki düğmeye (AirPods Pro 2 / 4'te kutunun önüne iki kez dokunabilirsiniz) ışık BEYAZ yanıp sönene kadar basılı tutun.&#x0a;3. Aşağıdaki 'Aramayı başlat' düğmesine basın, listede AirPods görününce seçip 'Eşleştir'e basın.&#x0a;4. iPhone'unuz yakındaysa, eşleştirme sırasında iPhone'un Bluetooth'unu kısa süreliğine kapatmak işi kolaylaştırır."/>
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource CardBorder}">
+            <StackPanel>
+              <DockPanel Margin="0,0,0,10">
+                <TextBlock Text="Yakındaki cihazlar" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="TxtScan" Style="{StaticResource Sub}" HorizontalAlignment="Right" VerticalAlignment="Center" Text=""/>
+              </DockPanel>
+              <ListBox x:Name="LstFound" ItemTemplate="{StaticResource DeviceTemplate}" MinHeight="60" MaxHeight="260"/>
+              <TextBlock x:Name="TxtFoundEmpty" Style="{StaticResource Sub}" Text="Henüz arama yapılmadı." Margin="0,4,0,8"/>
+              <WrapPanel Margin="0,8,0,0">
+                <Button x:Name="BtnScan" Content="🔍  Aramayı başlat" Style="{StaticResource Btn}" Click="BtnScan_Click"/>
+                <Button x:Name="BtnPair" Content="Seçileni eşleştir" Style="{StaticResource Btn}" Click="BtnPair_Click" Background="{StaticResource Green}" Foreground="#0B2A14"/>
+              </WrapPanel>
+              <TextBlock x:Name="TxtPairResult" Style="{StaticResource Sub}" Margin="0,4,0,0"/>
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource CardBorder}">
+            <StackPanel>
+              <TextBlock Text="Eşleşmiş cihazlar" Style="{StaticResource H2}"/>
+              <ListBox x:Name="LstPaired" ItemTemplate="{StaticResource DeviceTemplate}" MaxHeight="240"/>
+              <TextBlock x:Name="TxtPairedEmpty" Style="{StaticResource Sub}" Text="Eşleşmiş cihaz yok." Margin="0,4,0,8"/>
+              <WrapPanel Margin="0,8,0,0">
+                <Button Content="Bağlan" Style="{StaticResource Btn}" Click="BtnConnect_Click"/>
+                <Button Content="Listeyi yenile" Style="{StaticResource BtnGhost}" Click="BtnRefreshPaired_Click"/>
+                <Button Content="Eşleşmeyi kaldır" Style="{StaticResource BtnDanger}" Click="BtnUnpair_Click"/>
+              </WrapPanel>
+              <TextBlock x:Name="TxtPairedResult" Style="{StaticResource Sub}" Margin="0,4,0,0"/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- ================= PİL ================= -->
+        <StackPanel x:Name="PagePil" Visibility="Collapsed">
+          <TextBlock Text="Pil durumu" Style="{StaticResource H1}"/>
+          <TextBlock Text="AirPods kutusunun kapağını bilgisayarın yakınında açın veya kulaklıkları takın; pil bilgisi birkaç saniye içinde görünür." Style="{StaticResource Sub}" Margin="0,0,0,18"/>
+
+          <Border Style="{StaticResource CardBorder}">
+            <StackPanel>
+              <TextBlock x:Name="TxtModel" Text="AirPods aranıyor…" Style="{StaticResource H2}"/>
+              <TextBlock x:Name="TxtBatInfo" Style="{StaticResource Sub}" Text="Sinyal bekleniyor." Margin="0,0,0,16"/>
+              <UniformGrid Columns="3">
+                <Border Background="{StaticResource Card2}" CornerRadius="14" Padding="16" Margin="0,0,10,0">
+                  <StackPanel>
+                    <TextBlock Text="Sol" Style="{StaticResource Sub}"/>
+                    <TextBlock x:Name="TxtL" Text="—" FontSize="34" FontWeight="SemiBold"/>
+                    <Border Height="8" CornerRadius="4" Background="#2E3440" Margin="0,6,0,6"><Border x:Name="BarL" HorizontalAlignment="Left" Width="0" CornerRadius="4" Background="{StaticResource Green}"/></Border>
+                    <TextBlock x:Name="TxtLc" Style="{StaticResource Sub}" FontSize="12"/>
+                  </StackPanel>
+                </Border>
+                <Border Background="{StaticResource Card2}" CornerRadius="14" Padding="16" Margin="5,0,5,0">
+                  <StackPanel>
+                    <TextBlock Text="Sağ" Style="{StaticResource Sub}"/>
+                    <TextBlock x:Name="TxtR" Text="—" FontSize="34" FontWeight="SemiBold"/>
+                    <Border Height="8" CornerRadius="4" Background="#2E3440" Margin="0,6,0,6"><Border x:Name="BarR" HorizontalAlignment="Left" Width="0" CornerRadius="4" Background="{StaticResource Green}"/></Border>
+                    <TextBlock x:Name="TxtRc" Style="{StaticResource Sub}" FontSize="12"/>
+                  </StackPanel>
+                </Border>
+                <Border Background="{StaticResource Card2}" CornerRadius="14" Padding="16" Margin="10,0,0,0">
+                  <StackPanel>
+                    <TextBlock Text="Kutu" Style="{StaticResource Sub}"/>
+                    <TextBlock x:Name="TxtC" Text="—" FontSize="34" FontWeight="SemiBold"/>
+                    <Border Height="8" CornerRadius="4" Background="#2E3440" Margin="0,6,0,6"><Border x:Name="BarC" HorizontalAlignment="Left" Width="0" CornerRadius="4" Background="{StaticResource Green}"/></Border>
+                    <TextBlock x:Name="TxtCc" Style="{StaticResource Sub}" FontSize="12"/>
+                  </StackPanel>
+                </Border>
+              </UniformGrid>
+              <WrapPanel Margin="0,16,0,0">
+                <Button x:Name="BtnBat" Content="Okumayı durdur" Style="{StaticResource BtnGhost}" Click="BtnBat_Click"/>
+              </WrapPanel>
+              <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,6,0,0"
+                Text="Not: Pil bilgisi AirPods'un yaydığı Bluetooth sinyalinden okunur ve %10'luk adımlarla gelir. Bilgisayarda Bluetooth olmalıdır. Yakında başka AirPods varsa en güçlü sinyal gösterilir."/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- ================= SES ================= -->
+        <StackPanel x:Name="PageSes" Visibility="Collapsed">
+          <TextBlock Text="Ses ayarı" Style="{StaticResource H1}"/>
+          <TextBlock Text="Bilgisayarın sesini hangi cihazdan vereceğini buradan seçin." Style="{StaticResource Sub}" Margin="0,0,0,18"/>
+
+          <Border Style="{StaticResource CardBorder}" Background="#12233A" BorderBrush="#1F3E66">
+            <StackPanel>
+              <TextBlock Text="⭐  Tek tıkla en iyi kalite" Style="{StaticResource H2}"/>
+              <TextBlock Style="{StaticResource Sub}" Foreground="#B9CCE6" Margin="0,0,0,10"
+                Text="AirPods'un yüksek kaliteli 'Kulaklık / Stereo' çıkışını varsayılan yapar ve görüşme cihazı olarak da ayarlar. Böylece Discord, oyun veya yayın programları sesi boğuk 'Hands-Free' moduna düşürmez."/>
+              <Button Content="AirPods'a geç (en iyi kalite)" Style="{StaticResource Btn}" HorizontalAlignment="Left" Click="BtnBestOut_Click"/>
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource CardBorder}">
+            <StackPanel>
+              <TextBlock Text="Ses çıkışı (hoparlör / kulaklık)" Style="{StaticResource H2}"/>
+              <ListBox x:Name="LstOut" ItemTemplate="{StaticResource DeviceTemplate}" MaxHeight="280" SelectionChanged="LstOut_SelectionChanged"/>
+              <CheckBox x:Name="ChkComm" Content="Görüşme (Discord, Teams vb.) cihazı olarak da ayarla" IsChecked="True" Margin="0,8,0,8"/>
+              <DockPanel Margin="0,0,0,10">
+                <TextBlock Text="Ses düzeyi" Style="{StaticResource Sub}" Width="80" VerticalAlignment="Center"/>
+                <TextBlock x:Name="TxtVol" Text="" DockPanel.Dock="Right" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
+                <Slider x:Name="SldVol" Minimum="0" Maximum="100" VerticalAlignment="Center" ValueChanged="SldVol_ValueChanged"/>
+              </DockPanel>
+              <WrapPanel>
+                <Button Content="Seçileni varsayılan yap" Style="{StaticResource Btn}" Click="BtnSetOut_Click"/>
+                <Button Content="Yenile" Style="{StaticResource BtnGhost}" Click="BtnRefreshAudio_Click"/>
+                <Button Content="Windows ses ayarları" Style="{StaticResource BtnGhost}" Click="OpenSound_Click"/>
+                <Button Content="Klasik ses paneli" Style="{StaticResource BtnGhost}" Click="OpenMmsys_Click"/>
+              </WrapPanel>
+              <TextBlock x:Name="TxtAudioResult" Style="{StaticResource Sub}"/>
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource CardBorder}">
+            <StackPanel>
+              <TextBlock Text="Mikrofon" Style="{StaticResource H2}"/>
+              <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,10"
+                Text="Dikkat: Windows'ta AirPods mikrofonu kullanıldığında Bluetooth 'Hands-Free' moduna geçer; ses tek kanallı ve boğuk olur. Oyun, TikTok canlı yayını veya müzik için bilgisayarın / ayrı bir mikrofonun kullanılması önerilir."/>
+              <ListBox x:Name="LstIn" ItemTemplate="{StaticResource DeviceTemplate}" MaxHeight="220"/>
+              <WrapPanel Margin="0,8,0,0">
+                <Button Content="Seçileni varsayılan mikrofon yap" Style="{StaticResource Btn}" Click="BtnSetIn_Click"/>
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- ================= YARDIM ================= -->
+        <StackPanel x:Name="PageYardim" Visibility="Collapsed">
+          <TextBlock Text="Sorun giderme" Style="{StaticResource H1}"/>
+          <TextBlock Text="AirPods'u Windows'ta kullanırken en sık yaşanan sorunlar ve çözümleri." Style="{StaticResource Sub}" Margin="0,0,0,18"/>
+          <StackPanel x:Name="HelpPanel"/>
+        </StackPanel>
+
+      </Grid>
+    </ScrollViewer>
+  </Grid>
+</Window>
