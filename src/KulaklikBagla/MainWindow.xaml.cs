@@ -81,8 +81,9 @@ namespace KulaklikBagla
             micTimer.Start();
 
             BuildHelp();
-            Loaded += async (s, e) => { LoadMicOutputs(); await RefreshAllAsync(); };
-            Closing += (s, e) => { _bt.StopScan(); _bat.Stop(); Task.Run(() => _bridge.StopAsync()).Wait(1500); };
+            InitBackground();
+            Loaded += async (s, e) => { LoadMicOutputs(); await RefreshAllAsync(); EnsureWatching(); };
+            Closed += (s, e) => { _bt.StopScan(); _bat.Stop(); Task.Run(() => _bridge.StopAsync()).Wait(1500); };
         }
 
         // ================== Gezinme ==================
@@ -495,6 +496,7 @@ namespace KulaklikBagla
 
         private void OnBattery(AirPodsBatteryService.Status s)
         {
+            OnBackgroundSignal(s);
             // Birden fazla AirPods yakınsa en güçlü sinyali (en yakını) tercih et
             if (_best != null && (DateTime.Now - _best.At).TotalSeconds < 6 && s.Rssi < _best.Rssi - 8) return;
             _best = s;

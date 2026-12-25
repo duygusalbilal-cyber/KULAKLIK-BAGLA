@@ -18,6 +18,7 @@ Windows "bilinmeyen yayımcı" uyarısı verirse **Ek bilgi → Yine de çalış
 | 🔗 **Bluetooth ile Bağla** | Adım adım eşleştirme rehberi, yakındaki AirPods'u bulur ve eşleştirir. Eşleşmiş AirPods'a bağlanır, sorunlu eşleşmeyi kaldırır. |
 | 🔋 **Pil Durumu** | Sol, sağ kulaklık ve kutunun pil yüzdesini, şarj durumunu ve modeli gösterir. |
 | 🎧 **Ses Ayarı** | Tek tıkla sesi AirPods'un **yüksek kaliteli** stereo çıkışına alır; ses çıkışı, ses düzeyi ve mikrofon seçimi. |
+| ⚙ **Otomatik çalışma** | Windows'la birlikte arka planda açılır, saatin yanında durur, AirPods kutusu açılınca kendiliğinden bağlanır ve pil azalınca uyarır (Durum sayfasından açılıp kapatılır). |
 | 🛠 **Sorun Giderme** | Boğuk ses, ses gelmemesi, kopma, gecikme, iPhone'a geri geçme gibi sorunların çözümleri. |
 
 ## 📡 Bluetooth yoksa: Wi‑Fi Köprüsü
